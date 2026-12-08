@@ -4,11 +4,6 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version tag"
-        required: false
-        default: "latest"
 
 jobs:
   build:
@@ -20,24 +15,33 @@ jobs:
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: "17"
-          distribution: "temurin"
+          java-version: '17'
+          distribution: 'temurin'
 
-      - name: Setup Android SDK using subosito/android-action
-        uses: subosito/android-action@v2
+      - name: Install Gradle 8.5
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip
+          unzip -q gradle-8.5-bin.zip -d $HOME
+          echo "GRADLE_HOME=$HOME/gradle-8.5" >> $GITHUB_ENV
+          echo "$HOME/gradle-8.5/bin" >> $GITHUB_PATH
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
         with:
           api-level: 34
-          build-tools: 34.0.0
           target: android-34
-          arch: x86_64
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+      - name: Accept Android SDK licenses
+        run: |
+          mkdir -p $ANDROID_HOME/licenses
+          echo "d56f5187479451eabf01fb78af6dfcb131a6481e" > $ANDROID_HOME/licenses/android-sdk-license
+          echo "24333f8a63b6825ea9c5514f83c383030908d645" >> $ANDROID_HOME/licenses/android-sdk-license
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK as artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: RedmiNavHeadUnit-APK
@@ -50,27 +54,37 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          VERSION="${{ github.event.inputs.version || github.ref_name }}"
-          TIMESTAMP=$(date "+%Y-%m-%d %H:%M:%S")
+          TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
           if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
-            MSG="✅ RedmiNavHeadUnit $VERSION - Build Success
-Timestamp: $TIMESTAMP
+            MSG="*✅ RedmiNavHeadUnit - Build Success*
 
-Fixes included:
+*Timestamp:* $TIMESTAMP
+
+*Fixes included:*
 • GPS: Redmi GPS only - never Poco location
 • Video: 1280x720@30fps, 4Mbps, 2s keyframes
 • Connection: Fast Wi-Fi Direct 5GHz + 2.4GHz fallback
 • Native apps: Waze/Maps run natively on Redmi"
 
-            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage"               -d "chat_id=$TELEGRAM_CHAT_ID"               -d "text=$MSG" || true
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+              -d "chat_id=$TELEGRAM_CHAT_ID" \
+              -d "text=\"$MSG\"" \
+              -d "parse_mode=Markdown" || true
 
-            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendDocument"               -F "chat_id=$TELEGRAM_CHAT_ID"               -F "document=@app/build/outputs/apk/debug/app-debug.apk"               -F "caption=RedmiNavHeadUnit $VERSION - APK" || true
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendDocument" \
+              -F "chat_id=$TELEGRAM_CHAT_ID" \
+              -F "document=@app/build/outputs/apk/debug/app-debug.apk" \
+              -F "caption=RedmiNavHeadUnit - APK" || true
           else
-            MSG="❌ RedmiNavHeadUnit $VERSION - Build Failed
-Timestamp: $TIMESTAMP
+            MSG="*❌ RedmiNavHeadUnit - Build Failed*
+
+*Timestamp:* $TIMESTAMP
 
 Check GitHub Actions logs for errors."
 
-            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage"               -d "chat_id=$TELEGRAM_CHAT_ID"               -d "text=$MSG" || true
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+              -d "chat_id=$TELEGRAM_CHAT_ID" \
+              -d "text=\"$MSG\"" \
+              -d "parse_mode=Markdown" || true
           fi
