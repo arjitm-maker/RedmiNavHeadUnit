@@ -23,22 +23,13 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Download and Setup Android Command Line Tools
-        run: |
-          mkdir -p $HOME/android/sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-          unzip -q cmdline-tools.zip
-          mkdir -p $HOME/android/sdk/cmdline-tools/latest
-          mv cmdline-tools/* $HOME/android/sdk/cmdline-tools/latest/ || true
-          echo "ANDROID_HOME=$HOME/android/sdk" >> $GITHUB_ENV
-          echo "$HOME/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$HOME/android/sdk/platform-tools" >> $GITHUB_PATH
-
-      - name: Accept licenses and install SDK packages
-        run: |
-          export ANDROID_HOME=$HOME/android/sdk
-          yes | $HOME/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $HOME/android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Setup Android SDK using subosito/android-action
+        uses: subosito/android-action@v2
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+          target: android-34
+          arch: x86_64
 
       - name: Make gradlew executable
         run: chmod +x gradlew
