@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Redmi Nav HeadUnit</string>
+    <string name="launch_waze">Launch Waze on Redmi</string>
+    <string name="launch_maps">Launch Google Maps on Redmi</string>
+    <string name="start_projection">Start Projection to Poco</string>
+    <string name="status_gps">GPS: %s</string>
+    <string name="status_projection">Projection: %s</string>
+    <string name="gps_active">Active</string>
+    <string name="gps_inactive">Inactive</string>
+</resources>

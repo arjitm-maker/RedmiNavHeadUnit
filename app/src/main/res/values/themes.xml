@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RedmiNavHeadUnit" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:colorBackground">@color/black</item>
+    </style>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="accent">#00A8E8</color>
+</resources>
