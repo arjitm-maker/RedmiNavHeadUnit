@@ -9,7 +9,7 @@ name: Build RedmiNavHeadUnit APK
           APK_SIZE=$(wc -c < app/build/outputs/apk/debug/app-debug.apk)
           echo "size=$APK_SIZE" >> $GITHUB_OUTPUT
           echo "path=app/build/outputs/apk/debug/app-debug.apk" >> $GITHUB_OUTPUT
-
+￼
       - name: Send APK to Telegram
         if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT_ID != ''
         run: |
@@ -34,12 +34,3 @@ name: Build RedmiNavHeadUnit APK
 3. Grant location permissions
 4. Launch Waze/Maps natively on Redmi"
 
-          curl -s -X POST "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendMessage" \
-            -d "chat_id=${{ env.TELEGRAM_CHAT_ID }}" \
-            -d "text=$MESSAGE" \
-            -d "parse_mode=Markdown"
-
-          curl -s -X POST "https://api.telegram.org/bot${{ env.TELEGRAM_TOKEN }}/sendDocument" \
-            -F "chat_id=${{ env.TELEGRAM_CHAT_ID }}" \
-            -F "document=@app/build/outputs/apk/debug/app-debug.apk" \
-            -F "caption=RedmiNavHeadUnit $VERSION - APK from GitHub Actions"
