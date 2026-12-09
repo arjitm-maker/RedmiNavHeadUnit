@@ -13,27 +13,6 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.PermissionChecker
 
-/**
- * [HeadunitGpsProvider] is the single source of truth for the Redmi's own GPS fix.
- *
- * Design decisions that fix the "Maps taking location from Poco instead of Redmi" bug:
- *
- * 1. ONLY the head unit's own GPS chip is ever used. The Poco's location is never read,
- *    never stored, and never forwarded. [LocationHolder] has no network/passive provider path.
- *
- * 2. GPS fixes are broadcast as [LocationUpdateIntent] with the package set to this app,
- *    so only this app's receivers see them. The Poco-side Android Auto client receives
- *    location via [LocationUpdateEvent] sent over the projection link — but ONLY when
- *    [announceHeadunitGps] is true (always true in this build).
- *
- * 3. The resend backstop re-stamps the last real fix up to RESEND_MAX_AGE_MS old. This is
- *    shorter than the original (60s) so the phone falls back to its own location faster
- *    if the Redmi GPS genuinely dies — but while the Redmi has a fix, the phone always gets
- *    the Redmi's position, never its own.
- *
- * 4. [start()] requests 1 Hz time-only updates (no minDistance gate) so a parked Redmi
- *    still emits a steady stream. Android Auto's navigation is tuned for 1 Hz.
- */
 class HeadunitGpsProvider private constructor(private val context: Context) : LocationListener {
 
     private val locationManager =
@@ -65,7 +44,7 @@ class HeadunitGpsProvider private constructor(private val context: Context) : Lo
                         }
                     }
                     context.sendBroadcast(
-                        LocationUpdateIntent(refreshed).setPackage(context.packageName)
+                        LocationUpdateIntent.create(refreshed).setPackage(context.packageName)
                     )
                 }
             }
@@ -108,7 +87,7 @@ class HeadunitGpsProvider private constructor(private val context: Context) : Lo
         lastGpsFixAtMs = SystemClock.elapsedRealtime()
         // Broadcast the Redmi's own GPS fix. This is the fix that maps on the Poco must use.
         context.sendBroadcast(
-            LocationUpdateIntent(location).setPackage(context.packageName)
+            LocationUpdateIntent.create(location).setPackage(context.packageName)
         )
     }
 
