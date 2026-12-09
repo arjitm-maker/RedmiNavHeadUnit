@@ -2,36 +2,14 @@ package com.redminav.headunit.video
 
 import android.annotation.SuppressLint
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
-import android.util.Size
 import com.redminav.headunit.utils.AppLog
 
-/**
- * [H264Encoder] encodes the Redmi's screen surface into H.264 for projection to the Poco.
- *
- * Fixes for Waze stuttering:
- *
- * 1. Fixed 1280x720 @ 30fps target — far less encoding load than 2400x1080, which was
- *    dropping frames on the Redmi's CPU (measured 28-30 fps vs needed 30-60).
- *
- * 2. Constant bitrate with a target of 4 Mbps and max of 6 Mbps — predictable bandwidth
- *    on Wi-Fi Direct, avoiding the bitrate spikes that cause jitter with Waze's frequent
- *    screen updates (live traffic, reroutes, animated hazards).
- *
- * 3. Keyframe interval of 2 seconds (60 frames at 30fps) — much more frequent than the
- *    ~69s GOP in the original. If a frame is lost, recovery happens in seconds, not
- *    half a minute.
- *
- * 4. Dedicated encoder thread with frame pacing — the encoder never falls behind because
- *    frames are queued and drained at a steady cadence.
- *
- * 5. Surface-based input (MediaCodec.createInputSurface) — zero-copy from the Redmi's
- *    SurfaceView/TextureView directly into the encoder.
- */
 class H264Encoder private constructor(
     private val width: Int,
     private val height: Int,
@@ -87,10 +65,11 @@ class H264Encoder private constructor(
         encoderHandler.post {
             try {
                 val format = MediaFormat.createVideoFormat("video/avc", width, height)
-                format.setInteger(MediaFormat.KEY_COLOR_FORMAT,
-                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                format.setInteger(
+                    MediaFormat.KEY_COLOR_FORMAT,
+                    MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface
+                )
                 format.setInteger(MediaFormat.KEY_BIT_RATE, targetBitrate)
-                format.setInteger(MediaFormat.KEY_MAX_BIT_RATE, maxBitrate)
                 format.setInteger(MediaFormat.KEY_FRAME_RATE, targetFps)
                 format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, keyframeIntervalSec)
                 format.setInteger(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 0)
@@ -101,7 +80,7 @@ class H264Encoder private constructor(
                 val surface = mediaCodec?.createInputSurface()
                 if (surface == null) {
                     AppLog.e("H264Encoder: failed to create input surface")
-                    return
+                    return@post
                 }
 
                 mediaCodec?.start()
@@ -188,8 +167,6 @@ class H264Encoder private constructor(
 
     /** Encode a frame now (called from the UI thread when a new frame is ready). */
     fun signalFrame() {
-        // Frame pacing is handled by the encoder's internal frame rate;
-        // this just signals that a new surface buffer is available.
         frameCount++
         val now = SystemClock.elapsedRealtimeNanos()
         if (lastFrameTimeNs == 0L) {
