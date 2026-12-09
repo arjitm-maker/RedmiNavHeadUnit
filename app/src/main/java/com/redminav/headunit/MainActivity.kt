@@ -1,14 +1,19 @@
 package com.redminav.headunit
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.location.Location
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import com.redminav.headunit.location.HeadunitGpsProvider
 import com.redminav.headunit.location.LocationUpdateIntent
 import com.redminav.headunit.video.H264Encoder
 import com.redminav.headunit.video.FramePacer
-import com.redminav.headunit.video.EncodedSurfaceHolder
 import com.redminav.headunit.connection.wifi.FastWifiDirectConnector
 import com.redminav.headunit.connection.androidauto.AndroidAutoBridge
 import com.redminav.headunit.nativeapps.NativeAppLauncher
@@ -24,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var wifiConnector: FastWifiDirectConnector
     private lateinit var aaBridge: AndroidAutoBridge
     private lateinit var nativeLauncher: NativeAppLauncher
+    private var gpsReceiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,37 +81,49 @@ class MainActivity : Activity() {
     }
 
     private fun registerGpsReceiver() {
-        val filter = android.content.IntentFilter(LocationUpdateIntent.LOCATION_UPDATE_ACTION)
-        filter.addCategory(android.content.Intent.CATEGORY_DEFAULT)
-        registerReceiver(
-            android.content.BroadcastReceiver { _, intent ->
-                val loc = intent.getParcelableExtra<android.location.Location>(LocationUpdateIntent.EXTRA_LOCATION)
+        val filter = IntentFilter(LocationUpdateIntent.LOCATION_UPDATE_ACTION)
+        filter.addCategory(Intent.CATEGORY_DEFAULT)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val loc = intent?.getParcelableExtra<Location>(LocationUpdateIntent.EXTRA_LOCATION)
                 if (loc != null) {
                     // Redmi GPS fix available
                 }
-            },
-            filter
-        )
+            }
+        }
+        gpsReceiver = receiver
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
     }
 
     /** Launch Waze natively on the Redmi (fixes "Waze should run on Redmi, not Poco"). */
-    fun launchWazeNative(view: android.view.View) {
+    fun launchWazeNative(view: View) {
         nativeLauncher.launchWaze()
     }
 
     /** Launch Google Maps natively on the Redmi. */
-    fun launchMapsNative(view: android.view.View) {
+    fun launchMapsNative(view: View) {
         nativeLauncher.launchGoogleMaps()
     }
 
     /** Start projection to Poco (Android Auto mode). */
-    fun startProjection(view: android.view.View) {
+    fun startProjection(view: View) {
         if (!aaBridge.isConnected()) {
             aaBridge.connect()
         }
     }
 
     override fun onDestroy() {
+        gpsReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (_: Exception) {
+            }
+        }
+        gpsReceiver = null
         framePacer.stop()
         videoEncoder.stop()
         wifiConnector.stop()
