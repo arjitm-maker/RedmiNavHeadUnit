@@ -21,9 +21,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
-    <uses-feature
+<uses-feature
         android:name="android.hardware.location.gps"
         android:required="true" />
+
+    <queries>
+        <package android:name="com.waze" />
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
 
     <application
         android:name=".RedmiNavApplication"
