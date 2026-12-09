@@ -201,7 +201,7 @@ class H264Encoder private constructor(
             lastKeyframeTimeMs = nowMs
             mediaCodec?.setParameters(
                 android.os.Bundle().apply {
-                    putInt(MediaCodec.KEY_REQUEST_SYNC_FRAME, 0)
+                    putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
                 }
             )
         }
@@ -211,13 +211,12 @@ class H264Encoder private constructor(
 /** Holds the encoder's input Surface so the projection view can render into it. */
 object EncodedSurfaceHolder {
     @Volatile
-    private var surface: android.view.Surface? = null
+    var surface: android.view.Surface? = null
+        private set
 
     fun setSurface(s: android.view.Surface) {
         surface = s
     }
-
-    fun surface: android.view.Surface? = surface
 
     fun clearSurface() {
         surface = null
