@@ -34,7 +34,3 @@ class RedmiNavApplication : Application() {
         gpsProvider.stop()
         videoEncoder.stop()
         wifiConnector.stop()
-        aaBridge.disconnect()
-        super.onTerminate()
-    }
-}
